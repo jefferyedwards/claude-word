@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Word</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ribbon-bg:#2b579a;
+  --ribbon-tab-active:#fff;
+  --ribbon-text:#fff;
+  --toolbar-bg:#f3f3f3;
+  --toolbar-border:#d1d1d1;
+  --btn-hover:#e5e5e5;
+  --btn-active:#d0d0d0;
+  --page-bg:#fff;
+  --app-bg:#b0b8c8;
+  --status-bg:#2b579a;
+  --status-text:#fff;
+  --dropdown-bg:#fff;
+  --dropdown-border:#ccc;
+  --shadow:0 2px 8px rgba(0,0,0,0.25);
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--app-bg);display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
+
+/* Title Bar */
+#titlebar{background:#2b579a;color:#fff;display:flex;align-items:center;height:32px;padding:0 8px;gap:8px;flex-shrink:0}
+#titlebar .logo{font-weight:700;font-size:13px;letter-spacing:0.5px;display:flex;align-items:center;gap:6px}
+#titlebar .logo-icon{width:20px;height:20px;background:#fff;border-radius:3px;display:flex;align-items:center;justify-content:center;color:#2b579a;font-weight:900;font-size:11px}
+#titlebar .doc-name{flex:1;text-align:center;font-size:13px;opacity:0.9}
+#titlebar .win-btns{display:flex;gap:2px}
+#titlebar .win-btn{width:28px;height:22px;border:none;background:transparent;color:#fff;cursor:pointer;border-radius:3px;font-size:12px;display:flex;align-items:center;justify-content:center}
+#titlebar .win-btn:hover{background:rgba(255,255,255,0.2)}
+#titlebar .win-btn.close:hover{background:#e81123}
+
+/* Ribbon Tabs */
+#ribbon-tabs{background:#2b579a;display:flex;padding:0 4px;flex-shrink:0}
+.ribbon-tab{color:rgba(255,255,255,0.85);padding:6px 14px;font-size:12px;cursor:pointer;border-radius:4px 4px 0 0;border:none;background:transparent;transition:all 0.1s}
+.ribbon-tab:hover{color:#fff;background:rgba(255,255,255,0.15)}
+.ribbon-tab.active{background:#f3f3f3;color:#2b579a;font-weight:600}
+
+/* Ribbon Toolbar */
+#ribbon{background:#f3f3f3;border-bottom:1px solid var(--toolbar-border);padding:4px 6px;display:flex;align-items:stretch;gap:2px;flex-shrink:0;flex-wrap:nowrap;overflow-x:auto;min-height:72px}
+#ribbon::-webkit-scrollbar{height:4px}
+#ribbon::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+
+.ribbon-group{display:flex;flex-direction:column;border-right:1px solid #d8d8d8;padding:0 6px;min-width:fit-content}
+.ribbon-group:last-child{border-right:none}
+.group-label{font-size:10px;color:#666;text-align:center;padding:2px 0;margin-top:auto}
+.group-btns{display:flex;align-items:center;gap:2px;flex:1;align-items:flex-start;padding-top:2px}
+
+.r-btn{border:none;background:transparent;cursor:pointer;border-radius:3px;padding:3px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:32px;height:48px;gap:2px;font-size:11px;color:#333;transition:background 0.1s;position:relative}
+.r-btn:hover{background:var(--btn-hover)}
+.r-btn:active,.r-btn.active{background:var(--btn-active);outline:1px solid #b0b0b0}
+.r-btn svg{width:20px;height:20px;flex-shrink:0}
+.r-btn span{font-size:10px;color:#444;white-space:nowrap}
+
+.r-btn-sm{border:none;background:transparent;cursor:pointer;border-radius:3px;padding:3px 5px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;color:#333;transition:background 0.1s;position:relative}
+.r-btn-sm:hover{background:var(--btn-hover)}
+.r-btn-sm:active,.r-btn-sm.active{background:var(--btn-active)}
+.r-btn-sm svg{width:16px;height:16px}
+
+.r-btn-row{display:flex;flex-direction:column;gap:1px}
+
+/* Font Controls */
+.font-select{height:26px;border:1px solid #ccc;border-radius:3px;font-size:12px;padding:0 4px;background:#fff;cursor:pointer;min-width:130px}
+.size-select{height:26px;border:1px solid #ccc;border-radius:3px;font-size:12px;padding:0 4px;background:#fff;cursor:pointer;width:54px}
+.font-select:focus,.size-select:focus{outline:1px solid #2b579a;border-color:#2b579a}
+
+/* Color swatch on buttons */
+.color-bar{position:absolute;bottom:4px;left:4px;right:4px;height:3px;border-radius:1px}
+
+/* Quick Access Toolbar */
+#qat{background:#2b579a;display:flex;align-items:center;gap:2px;padding:2px 8px;flex-shrink:0}
+.qat-btn{border:none;background:transparent;color:#fff;cursor:pointer;border-radius:3px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;opacity:0.85}
+.qat-btn:hover{background:rgba(255,255,255,0.2);opacity:1}
+.qat-btn svg{width:14px;height:14px}
+
+/* Document Area */
+#doc-area{flex:1;overflow:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:16px}
+#doc-area::-webkit-scrollbar{width:10px}
+#doc-area::-webkit-scrollbar-thumb{background:#8a8a9a;border-radius:5px}
+#doc-area::-webkit-scrollbar-track{background:#b0b8c8}
+
+.page{background:#fff;width:816px;min-height:1056px;box-shadow:0 2px 12px rgba(0,0,0,0.35);position:relative;flex-shrink:0}
+.page-content{padding:96px 96px;min-height:calc(1056px - 0px);outline:none;font-family:'Times New Roman',serif;font-size:12pt;line-height:1.6;color:#000;word-wrap:break-word;caret-color:#000}
+.page-content:focus{outline:none}
+.page-content p{margin:0 0 0 0;min-height:1.4em}
+.page-content h1{font-size:2em;margin:0.5em 0 0.3em}
+.page-content h2{font-size:1.5em;margin:0.5em 0 0.3em}
+.page-content h3{font-size:1.2em;margin:0.4em 0 0.2em}
+.page-content ul,.page-content ol{margin:0;padding-left:24px}
+.page-content table{border-collapse:collapse;margin:8px 0}
+.page-content td,.page-content th{border:1px solid #aaa;padding:4px 8px;min-width:80px;min-height:24px}
+.page-content blockquote{border-left:3px solid #2b579a;padding-left:12px;margin-left:0;color:#555;font-style:italic}
+
+/* Page ruler */
+.ruler{width:816px;height:22px;background:#f0f0f0;border-bottom:1px solid #ccc;display:flex;align-items:flex-end;position:sticky;top:0;z-index:5;flex-shrink:0}
+.ruler-inner{position:relative;width:100%;height:100%;overflow:hidden}
+
+/* Status Bar */
+#statusbar{background:#2b579a;color:#fff;display:flex;align-items:center;padding:0 12px;height:24px;font-size:11px;gap:16px;flex-shrink:0}
+#statusbar .status-sep{opacity:0.4;margin:0 4px}
+#statusbar .zoom-ctrl{display:flex;align-items:center;gap:6px;margin-left:auto}
+#statusbar input[type=range]{width:80px;height:4px;accent-color:#fff}
+#statusbar .zoom-val{min-width:32px}
+
+/* Find & Replace Panel */
+#find-panel{position:fixed;top:120px;right:20px;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,0.2);padding:16px;width:300px;z-index:100;display:none}
+#find-panel h3{font-size:13px;margin-bottom:12px;color:#333}
+#find-panel input{width:100%;height:28px;border:1px solid #ccc;border-radius:3px;padding:0 8px;font-size:12px;margin-bottom:8px}
+#find-panel input:focus{outline:1px solid #2b579a;border-color:#2b579a}
+#find-panel .fp-btns{display:flex;gap:6px;margin-top:8px}
+#find-panel button{flex:1;height:28px;border:1px solid #ccc;border-radius:3px;background:#f3f3f3;font-size:12px;cursor:pointer}
+#find-panel button:hover{background:#e5e5e5}
+#find-panel button.primary{background:#2b579a;color:#fff;border-color:#2b579a}
+#find-panel button.primary:hover{background:#1e4480}
+#find-panel .close-fp{position:absolute;top:8px;right:8px;border:none;background:none;cursor:pointer;font-size:16px;color:#666}
+
+/* Table Grid Picker */
+#table-picker{position:absolute;background:#fff;border:1px solid #ccc;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,0.2);padding:8px;z-index:200;display:none}
+#table-picker .picker-grid{display:grid;grid-template-columns:repeat(10,20px);gap:2px}
+#table-picker .picker-cell{width:20px;height:20px;border:1px solid #ccc;cursor:pointer;border-radius:2px}
+#table-picker .picker-cell.hover{background:#bcd;border-color:#2b579a}
+#table-picker .picker-label{text-align:center;font-size:11px;color:#666;margin-top:6px}
+
+/* Image insert modal */
+#img-modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #ccc;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.25);padding:20px;width:380px;z-index:200;display:none}
+#img-modal h3{font-size:14px;margin-bottom:14px}
+#img-modal input[type=text]{width:100%;height:30px;border:1px solid #ccc;border-radius:3px;padding:0 8px;font-size:12px;margin-bottom:10px}
+#img-modal .modal-btns{display:flex;gap:8px;justify-content:flex-end}
+#img-modal button{height:28px;padding:0 16px;border-radius:3px;border:1px solid #ccc;font-size:12px;cursor:pointer}
+#img-modal .ok{background:#2b579a;color:#fff;border-color:#2b579a}
+
+/* Dropdown menus */
+.r-dropdown{position:absolute;top:100%;left:0;background:#fff;border:1px solid #ccc;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,0.15);min-width:160px;z-index:200;display:none}
+.r-dropdown-item{padding:6px 14px;font-size:12px;cursor:pointer;color:#333;display:flex;align-items:center;gap:8px}
+.r-dropdown-item:hover{background:#e8f0fb;color:#2b579a}
+.r-dropdown-item hr{border:none;border-top:1px solid #eee;margin:4px 0}
+
+/* Highlight */
+mark{background:yellow;color:inherit}
+
+/* Print styles */
+@media print{
+  body{background:#fff}
+  #titlebar,#ribbon-tabs,#ribbon,#statusbar,#qat,#find-panel,.ruler{display:none!important}
+  #doc-area{padding:0;overflow:visible}
+  .page{box-shadow:none;width:100%}
+  .page-content{padding:1in}
+}
+
+/* Scrollbar for selects */
+select option{font-family:'Segoe UI',system-ui,sans-serif}
+</style>
+</head>
+<body>
+
+<!-- Title Bar (merged with QAT) -->
+<div id="titlebar">
+  <div class="logo">
+    <div class="logo-icon">W</div>
+    Claude Word
+  </div>
+  <div id="qat" style="flex:1;background:transparent;border:none">
+    <button class="qat-btn" title="New Document (Ctrl+N)" onclick="newDoc()">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 1v14h10V5.5L8.5 1H3zm5 1.5L12 7H8V2.5zM4 2h3v6h6v6H4V2z"/></svg>
+    </button>
+    <button class="qat-btn" title="Open File (Ctrl+O)" onclick="openFile()">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 3v10h14V5H7.5L6 3H1zm1 1h3.5l1.5 2H14v7H2V4z"/></svg>
+    </button>
+    <button class="qat-btn" title="Save (Ctrl+S)" onclick="saveDoc()">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2v12h12V4.5L11.5 2H2zm5 11H4V9h3v4zm5 0H8V9h4v4zM9 3h2v3H5V3h2v2h2V3z"/></svg>
+    </button>
+    <button class="qat-btn" title="Save As…" onclick="showSaveAs()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 2v12h12V4.5L11.5 2H2zm5 11H4V9h3v4zm5 0H8V9h4v4zM9 3h2v3H5V3h2v2h2V3z" fill="currentColor" stroke="none"/><path d="M11 12l2 2 2-2" stroke-width="1.5"/><line x1="13" y1="10" x2="13" y2="14"/></svg>
+    </button>
+    <button class="qat-btn" title="Undo (Ctrl+Z)" onclick="document.execCommand('undo')">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 3L1 7l5 4V8c3.3 0 5.5 1.5 7 4-.7-3.5-3.3-6-7-7V3z"/></svg>
+    </button>
+    <button class="qat-btn" title="Redo (Ctrl+Y)" onclick="document.execCommand('redo')">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M10 3v2c-3.7 1-6.3 3.5-7 7 1.5-2.5 3.7-4 7-4v3l5-4-5-4z"/></svg>
+    </button>
+    <button class="qat-btn" title="Print (Ctrl+P)" onclick="window.print()">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1v4H2a1 1 0 00-1 1v6h3v3h8v-3h3V6a1 1 0 00-1-1h-2V1H4zm1 1h6v3H5V2zM2 7h12v4h-2V9H4v2H2V7zm3 3h6v4H5v-4z"/></svg>
+    </button>
+  </div>
+  <input type="file" id="file-input" accept=".html,.htm,.txt,.md,.markdown" style="display:none" onchange="handleFileOpen(event)">
+  <div class="doc-name" id="doc-title">Document1</div>
+  <div class="win-btns">
+    <button class="win-btn" title="Minimize">&#x2013;</button>
+    <button class="win-btn" title="Maximize">&#x25A1;</button>
+    <button class="win-btn close" title="Close">&#x2715;</button>
+  </div>
+</div>
+
+<!-- Ribbon Tabs -->
+<div id="ribbon-tabs">
+  <button class="ribbon-tab active" onclick="switchTab(this,'tab-home')">Home</button>
+  <button class="ribbon-tab" onclick="switchTab(this,'tab-insert')">Insert</button>
+  <button class="ribbon-tab" onclick="switchTab(this,'tab-layout')">Layout</button>
+  <button class="ribbon-tab" onclick="switchTab(this,'tab-review')">Review</button>
+  <button class="ribbon-tab" onclick="switchTab(this,'tab-view')">View</button>
+</div>
+
+<!-- HOME Ribbon -->
+<div id="ribbon" id="tab-home">
+
+  <!-- Clipboard -->
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" title="Paste (Ctrl+V)" onclick="document.execCommand('paste')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="4" width="10" height="14" rx="1"/><path d="M6 8H4a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1v-2"/><path d="M10 4V2h4v2" stroke-width="1.5"/></svg>
+        <span>Paste</span>
+      </button>
+      <div class="r-btn-row" style="height:48px;justify-content:center;display:flex;flex-direction:column;gap:2px">
+        <button class="r-btn-sm" title="Cut (Ctrl+X)" onclick="document.execCommand('cut')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><line x1="7" y1="5.5" x2="13" y2="2"/><line x1="7" y1="10.5" x2="13" y2="14"/><line x1="5.5" y1="7" x2="13" y2="7"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Copy (Ctrl+C)" onclick="document.execCommand('copy')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="2" width="9" height="11" rx="1"/><path d="M2 5h3v9h6v2H2z"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Format Painter" onclick="formatPainter()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13l6-6"/><rect x="7" y="1" width="6" height="5" rx="1"/><path d="M10 6l1 2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="group-label">Clipboard</div>
+  </div>
+
+  <!-- Font -->
+  <div class="ribbon-group">
+    <div class="group-btns" style="flex-direction:column;align-items:flex-start;gap:3px">
+      <div style="display:flex;gap:4px;align-items:center">
+        <select class="font-select" id="fontFamily" onchange="applyFont()" title="Font Family">
+          <option value="'Times New Roman',serif">Times New Roman</option>
+          <option value="Arial,sans-serif">Arial</option>
+          <option value="'Calibri',sans-serif">Calibri</option>
+          <option value="'Georgia',serif">Georgia</option>
+          <option value="'Helvetica',sans-serif">Helvetica</option>
+          <option value="'Verdana',sans-serif">Verdana</option>
+          <option value="'Courier New',monospace">Courier New</option>
+          <option value="'Garamond',serif">Garamond</option>
+          <option value="'Trebuchet MS',sans-serif">Trebuchet MS</option>
+          <option value="'Comic Sans MS',cursive">Comic Sans MS</option>
+          <option value="'Palatino',serif">Palatino</option>
+          <option value="'Tahoma',sans-serif">Tahoma</option>
+        </select>
+        <select class="size-select" id="fontSize" onchange="applyFontSize()" title="Font Size">
+          <option>8</option><option>9</option><option>10</option><option>11</option>
+          <option selected>12</option><option>14</option><option>16</option><option>18</option>
+          <option>20</option><option>22</option><option>24</option><option>26</option>
+          <option>28</option><option>36</option><option>48</option><option>72</option>
+        </select>
+        <button class="r-btn-sm" title="Increase Font Size" onclick="changeFontSize(2)">
+          <svg viewBox="0 0 16 16" fill="currentColor"><text x="1" y="13" font-size="12" font-weight="bold">A</text><text x="9" y="11" font-size="7">+</text></svg>
+        </button>
+        <button class="r-btn-sm" title="Decrease Font Size" onclick="changeFontSize(-2)">
+          <svg viewBox="0 0 16 16" fill="currentColor"><text x="1" y="13" font-size="12" font-weight="bold">A</text><text x="9" y="11" font-size="7">-</text></svg>
+        </button>
+        <button class="r-btn-sm" title="Clear Formatting" onclick="document.execCommand('removeFormat')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12l4-4m0 0L3 4m4 4l4 4m0 0l4-4"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;gap:2px;align-items:center">
+        <button class="r-btn-sm active" id="btn-bold" title="Bold (Ctrl+B)" onclick="fmt('bold')" style="font-weight:bold;font-size:14px">B</button>
+        <button class="r-btn-sm" id="btn-italic" title="Italic (Ctrl+I)" onclick="fmt('italic')" style="font-style:italic;font-size:14px">I</button>
+        <button class="r-btn-sm" id="btn-underline" title="Underline (Ctrl+U)" onclick="fmt('underline')" style="text-decoration:underline;font-size:13px">U</button>
+        <button class="r-btn-sm" id="btn-strikethrough" title="Strikethrough" onclick="fmt('strikeThrough')" style="text-decoration:line-through;font-size:13px">S</button>
+        <button class="r-btn-sm" id="btn-subscript" title="Subscript" onclick="fmt('subscript')" style="font-size:11px">X<sub style="font-size:8px">2</sub></button>
+        <button class="r-btn-sm" id="btn-superscript" title="Superscript" onclick="fmt('superscript')" style="font-size:11px">X<sup style="font-size:8px">2</sup></button>
+        <div style="position:relative">
+          <button class="r-btn-sm" title="Font Color" onclick="pickColor('fore')" id="btn-fcolor" style="font-size:13px;font-weight:bold">
+            A<div class="color-bar" id="fore-bar" style="background:red"></div>
+          </button>
+        </div>
+        <div style="position:relative">
+          <button class="r-btn-sm" title="Highlight Color" onclick="pickColor('back')" id="btn-bcolor" style="font-size:13px">
+            <span style="background:yellow;padding:0 2px">ab</span>
+          </button>
+        </div>
+        <input type="color" id="color-input" style="display:none" onchange="applyColor()">
+      </div>
+    </div>
+    <div class="group-label">Font</div>
+  </div>
+
+  <!-- Paragraph -->
+  <div class="ribbon-group">
+    <div class="group-btns" style="flex-direction:column;align-items:flex-start;gap:3px">
+      <div style="display:flex;gap:2px">
+        <button class="r-btn-sm" id="btn-ul" title="Bullet List" onclick="fmt('insertUnorderedList')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="4" r="1.5"/><rect x="6" y="3" width="8" height="2" rx="1"/><circle cx="3" cy="8" r="1.5"/><rect x="6" y="7" width="8" height="2" rx="1"/><circle cx="3" cy="12" r="1.5"/><rect x="6" y="11" width="8" height="2" rx="1"/></svg>
+        </button>
+        <button class="r-btn-sm" id="btn-ol" title="Numbered List" onclick="fmt('insertOrderedList')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><text x="1" y="5" font-size="5">1.</text><rect x="6" y="3" width="8" height="2" rx="1"/><text x="1" y="9" font-size="5">2.</text><rect x="6" y="7" width="8" height="2" rx="1"/><text x="1" y="13" font-size="5">3.</text><rect x="6" y="11" width="8" height="2" rx="1"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Decrease Indent" onclick="fmt('outdent')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4l-3 4 3 4"/><line x1="6" y1="8" x2="13" y2="8"/><line x1="2" y1="3" x2="2" y2="13"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Increase Indent" onclick="fmt('indent')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4l3 4-3 4"/><line x1="10" y1="8" x2="3" y2="8"/><line x1="14" y1="3" x2="14" y2="13"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Line Spacing" onclick="showLineSpacing()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h8M6 8h8M6 13h8"/><path d="M2 4L4 2 2 4zM2 3v10M4 14l-2 2-2-2"/></svg>
+        </button>
+        <button class="r-btn-sm" title="Borders" onclick="fmt('insertHorizontalRule')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="7" width="14" height="2"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;gap:2px">
+        <button class="r-btn-sm" id="btn-alignl" title="Align Left (Ctrl+L)" onclick="align('left')" style="background:var(--btn-active)">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2"/><rect x="1" y="6" width="10" height="2"/><rect x="1" y="10" width="14" height="2"/><rect x="1" y="14" width="8" height="2"/></svg>
+        </button>
+        <button class="r-btn-sm" id="btn-alignc" title="Center (Ctrl+E)" onclick="align('center')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2"/><rect x="3" y="6" width="10" height="2"/><rect x="1" y="10" width="14" height="2"/><rect x="4" y="14" width="8" height="2"/></svg>
+        </button>
+        <button class="r-btn-sm" id="btn-alignr" title="Align Right (Ctrl+R)" onclick="align('right')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2"/><rect x="5" y="6" width="10" height="2"/><rect x="1" y="10" width="14" height="2"/><rect x="7" y="14" width="8" height="2"/></svg>
+        </button>
+        <button class="r-btn-sm" id="btn-alignj" title="Justify (Ctrl+J)" onclick="align('justify')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2"/><rect x="1" y="6" width="14" height="2"/><rect x="1" y="10" width="14" height="2"/><rect x="1" y="14" width="14" height="2"/></svg>
+        </button>
+        <div style="width:1px;background:#d8d8d8;margin:0 2px"></div>
+        <button class="r-btn-sm" title="Paragraph Mark" onclick="toggleParamarks()" id="btn-para">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2h4a1 1 0 011 1v10M8 2v12M5 2a3 3 0 000 6h3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="group-label">Paragraph</div>
+  </div>
+
+  <!-- Styles -->
+  <div class="ribbon-group">
+    <div class="group-btns" style="display:flex;flex-wrap:wrap;gap:4px;max-width:240px;padding-top:4px">
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:11px;height:26px" onclick="applyStyle('p')" title="Normal">Normal</button>
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:16px;font-weight:bold;height:26px" onclick="applyStyle('h1')" title="Heading 1">H1</button>
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:14px;font-weight:bold;height:26px" onclick="applyStyle('h2')" title="Heading 2">H2</button>
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:12px;font-weight:bold;height:26px" onclick="applyStyle('h3')" title="Heading 3">H3</button>
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:11px;font-style:italic;height:26px" onclick="applyStyle('blockquote')" title="Quote">Quote</button>
+      <button class="r-btn-sm" style="width:auto;padding:2px 8px;font-size:11px;font-family:monospace;height:26px" onclick="applyStyle('pre')" title="Code">Code</button>
+    </div>
+    <div class="group-label">Styles</div>
+  </div>
+
+  <!-- Editing -->
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" title="Find & Replace (Ctrl+H)" onclick="toggleFind()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/></svg>
+        <span>Find &amp; Replace</span>
+      </button>
+      <button class="r-btn" title="Select All (Ctrl+A)" onclick="document.execCommand('selectAll')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"/><path d="M8 12h8M12 8v8"/></svg>
+        <span>Select All</span>
+      </button>
+    </div>
+    <div class="group-label">Editing</div>
+  </div>
+</div>
+
+<!-- INSERT Ribbon (hidden) -->
+<div id="tab-insert" style="display:none;background:#f3f3f3;border-bottom:1px solid var(--toolbar-border);padding:4px 6px;display:none;align-items:stretch;gap:2px;min-height:72px">
+
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="insertTable()" title="Insert Table">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        <span>Table</span>
+      </button>
+      <button class="r-btn" onclick="showImgModal()" title="Insert Image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span>Image</span>
+      </button>
+      <button class="r-btn" onclick="insertLink()" title="Insert Link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span>Link</span>
+      </button>
+    </div>
+    <div class="group-label">Objects</div>
+  </div>
+
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="insertHR()" title="Horizontal Rule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="7" x2="21" y2="7" stroke-dasharray="3 2"/><line x1="3" y1="17" x2="21" y2="17" stroke-dasharray="3 2"/></svg>
+        <span>Divider</span>
+      </button>
+      <button class="r-btn" onclick="insertPageBreak()" title="Page Break">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="12" height="16" rx="1"/><path d="M16 8h4M16 12h4M16 16h4"/><line x1="3" y1="19" x2="21" y2="19" stroke-dasharray="4 2"/></svg>
+        <span>Page Break</span>
+      </button>
+      <button class="r-btn" onclick="insertDate()" title="Insert Date">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Date</span>
+      </button>
+    </div>
+    <div class="group-label">Insert</div>
+  </div>
+
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="insertSpecial('©')" title="Copyright">
+        <span style="font-size:20px">©</span>
+        <span>©</span>
+      </button>
+      <button class="r-btn" onclick="insertSpecial('™')" title="Trademark">
+        <span style="font-size:20px">™</span>
+        <span>™</span>
+      </button>
+      <button class="r-btn" onclick="insertSpecial('→')" title="Arrow">
+        <span style="font-size:20px">→</span>
+        <span>→</span>
+      </button>
+      <button class="r-btn" onclick="insertSpecial('•')" title="Bullet">
+        <span style="font-size:20px">•</span>
+        <span>•</span>
+      </button>
+      <button class="r-btn" onclick="insertSpecial('—')" title="Em Dash">
+        <span style="font-size:20px">—</span>
+        <span>—</span>
+      </button>
+    </div>
+    <div class="group-label">Symbols</div>
+  </div>
+</div>
+
+<!-- LAYOUT Ribbon -->
+<div id="tab-layout" style="display:none;background:#f3f3f3;border-bottom:1px solid var(--toolbar-border);padding:4px 6px;align-items:stretch;gap:2px;min-height:72px">
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="setMargin('normal')" title="Normal Margins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="2 2"/><rect x="6" y="6" width="12" height="12"/></svg>
+        <span>Normal</span>
+      </button>
+      <button class="r-btn" onclick="setMargin('narrow')" title="Narrow Margins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1" stroke-dasharray="2 2"/><rect x="4" y="6" width="16" height="12"/></svg>
+        <span>Narrow</span>
+      </button>
+      <button class="r-btn" onclick="setMargin('wide')" title="Wide Margins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="4" width="12" height="16" rx="1" stroke-dasharray="2 2"/><rect x="8" y="6" width="8" height="12"/></svg>
+        <span>Wide</span>
+      </button>
+    </div>
+    <div class="group-label">Margins</div>
+  </div>
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="setOrientation('portrait')" title="Portrait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="2" width="14" height="20" rx="1"/></svg>
+        <span>Portrait</span>
+      </button>
+      <button class="r-btn" onclick="setOrientation('landscape')" title="Landscape">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="1"/></svg>
+        <span>Landscape</span>
+      </button>
+    </div>
+    <div class="group-label">Orientation</div>
+  </div>
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="setColumns(1)" title="1 Column">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16"/></svg>
+        <span>One</span>
+      </button>
+      <button class="r-btn" onclick="setColumns(2)" title="2 Columns">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="8" height="16"/><rect x="14" y="4" width="8" height="16"/></svg>
+        <span>Two</span>
+      </button>
+      <button class="r-btn" onclick="setColumns(3)" title="3 Columns">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="4" width="6" height="16"/><rect x="9" y="4" width="6" height="16"/><rect x="17" y="4" width="6" height="16"/></svg>
+        <span>Three</span>
+      </button>
+    </div>
+    <div class="group-label">Columns</div>
+  </div>
+</div>
+
+<!-- REVIEW Ribbon -->
+<div id="tab-review" style="display:none;background:#f3f3f3;border-bottom:1px solid var(--toolbar-border);padding:4px 6px;align-items:stretch;gap:2px;min-height:72px">
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="checkSpelling()" title="Spell Check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L20 7"/><path d="M3 20l2-6M21 20l-2-6M5 14l16-4" opacity="0.3"/></svg>
+        <span>Spelling</span>
+      </button>
+      <button class="r-btn" onclick="countWords()" title="Word Count">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M3 12h18M3 18h12"/><circle cx="20" cy="18" r="3"/></svg>
+        <span>Word Count</span>
+      </button>
+    </div>
+    <div class="group-label">Proofing</div>
+  </div>
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="toggleFind()" title="Find & Replace">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/></svg>
+        <span>Find &amp; Replace</span>
+      </button>
+    </div>
+    <div class="group-label">Find</div>
+  </div>
+</div>
+
+<!-- VIEW Ribbon -->
+<div id="tab-view" style="display:none;background:#f3f3f3;border-bottom:1px solid var(--toolbar-border);padding:4px 6px;align-items:stretch;gap:2px;min-height:72px">
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="setZoom(100)" title="100%">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/><path d="M8 10h4"/></svg>
+        <span>100%</span>
+      </button>
+      <button class="r-btn" onclick="setZoom(75)" title="75%">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/></svg>
+        <span>75%</span>
+      </button>
+      <button class="r-btn" onclick="setZoom(150)" title="150%">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/><path d="M8 10h4M10 8v4"/></svg>
+        <span>150%</span>
+      </button>
+    </div>
+    <div class="group-label">Zoom</div>
+  </div>
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="toggleDarkMode()" id="btn-darkmode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <span>Dark Mode</span>
+      </button>
+      <button class="r-btn" onclick="addPage()" title="Add Page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="12" height="16" rx="1"/><path d="M16 8h4M18 6v4"/></svg>
+        <span>Add Page</span>
+      </button>
+    </div>
+    <div class="group-label">Views</div>
+  </div>
+</div>
+
+<!-- Document Area -->
+<div id="doc-area">
+  <div class="ruler" id="ruler">
+    <canvas id="ruler-canvas" width="816" height="22"></canvas>
+  </div>
+  <div class="page" id="page1">
+    <div class="page-content" id="editor" contenteditable="true" spellcheck="true"
+      onkeyup="updateStatus()" onmouseup="updateStatus()" oninput="onInput()">
+      <p><br></p>
+    </div>
+  </div>
+</div>
+
+<!-- Status Bar -->
+<div id="statusbar">
+  <span id="page-num">Page 1 of 1</span>
+  <span class="status-sep">|</span>
+  <span id="word-count">0 words</span>
+  <span class="status-sep">|</span>
+  <span id="char-count">0 characters</span>
+  <span class="status-sep">|</span>
+  <span id="sel-info"></span>
+  <div class="zoom-ctrl">
+    <button onclick="setZoom(zoomLevel-10)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:14px">–</button>
+    <input type="range" id="zoom-slider" min="50" max="200" value="100" step="5" oninput="setZoom(parseInt(this.value))">
+    <button onclick="setZoom(zoomLevel+10)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:14px">+</button>
+    <span class="zoom-val" id="zoom-label">100%</span>
+  </div>
+</div>
+
+<!-- Save As Modal -->
+<div id="saveas-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:300;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.25);width:400px;overflow:hidden">
+    <div style="background:#2b579a;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:14px;font-weight:600">Save As</span>
+      <button onclick="closeSaveAs()" style="background:none;border:none;color:#fff;cursor:pointer;font-size:18px;line-height:1">×</button>
+    </div>
+    <div style="padding:20px">
+      <label style="font-size:12px;color:#555;display:block;margin-bottom:6px">File name:</label>
+      <input type="text" id="saveas-name" style="width:100%;height:30px;border:1px solid #ccc;border-radius:3px;padding:0 8px;font-size:13px;margin-bottom:16px">
+      <label style="font-size:12px;color:#555;display:block;margin-bottom:8px">Save as type:</label>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e0e0e0;border-radius:4px;cursor:pointer">
+          <input type="radio" name="savefmt" value="html" checked style="accent-color:#2b579a">
+          <div><div style="font-size:13px;font-weight:500">Web Page (.html)</div><div style="font-size:11px;color:#888">Preserves all formatting, tables, and images</div></div>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e0e0e0;border-radius:4px;cursor:pointer">
+          <input type="radio" name="savefmt" value="txt" style="accent-color:#2b579a">
+          <div><div style="font-size:13px;font-weight:500">Plain Text (.txt)</div><div style="font-size:11px;color:#888">Text only, no formatting</div></div>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e0e0e0;border-radius:4px;cursor:pointer">
+          <input type="radio" name="savefmt" value="md" style="accent-color:#2b579a">
+          <div><div style="font-size:13px;font-weight:500">Markdown (.md)</div><div style="font-size:11px;color:#888">GitHub-compatible markdown format</div></div>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e0e0e0;border-radius:4px;cursor:pointer">
+          <input type="radio" name="savefmt" value="rtf" style="accent-color:#2b579a">
+          <div><div style="font-size:13px;font-weight:500">Rich Text (.rtf)</div><div style="font-size:11px;color:#888">Compatible with Word and most word processors</div></div>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+        <button onclick="closeSaveAs()" style="height:30px;padding:0 18px;border:1px solid #ccc;border-radius:3px;background:#f3f3f3;font-size:12px;cursor:pointer">Cancel</button>
+        <button onclick="doSaveAs()" style="height:30px;padding:0 18px;border:none;border-radius:3px;background:#2b579a;color:#fff;font-size:12px;cursor:pointer;font-weight:500">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast" style="display:none;position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:400;pointer-events:none"></div>
+
+<!-- Find & Replace Panel -->
+<div id="find-panel">
+  <button class="close-fp" onclick="toggleFind()">×</button>
+  <h3>Find &amp; Replace</h3>
+  <label style="font-size:11px;color:#666">Find:</label>
+  <input type="text" id="find-input" placeholder="Search text...">
+  <label style="font-size:11px;color:#666">Replace with:</label>
+  <input type="text" id="replace-input" placeholder="Replacement text...">
+  <div class="fp-btns">
+    <button onclick="doFind()">Find Next</button>
+    <button onclick="doReplace()">Replace</button>
+    <button class="primary" onclick="doReplaceAll()">Replace All</button>
+  </div>
+</div>
+
+<!-- Image Modal -->
+<div id="img-modal">
+  <h3>Insert Image</h3>
+  <label style="font-size:12px;color:#666;display:block;margin-bottom:4px">Image URL:</label>
+  <input type="text" id="img-url" placeholder="https://example.com/image.jpg">
+  <label style="font-size:12px;color:#666;display:block;margin-bottom:4px">Alt text:</label>
+  <input type="text" id="img-alt" placeholder="Image description">
+  <div class="modal-btns">
+    <button onclick="closeImgModal()">Cancel</button>
+    <button class="ok" onclick="doInsertImg()">Insert</button>
+  </div>
+</div>
+
+<!-- Table Picker -->
+<div id="table-picker">
+  <div class="picker-grid" id="picker-grid"></div>
+  <div class="picker-label" id="picker-label">Insert Table</div>
+</div>
+
+<script>
+let zoomLevel = 100;
+let savedSel = null;
+let colorMode = 'fore';
+let currentForeColor = '#ff0000';
+let currentBackColor = '#ffff00';
+let darkMode = false;
+let paramarks = false;
+
+// Init ruler
+(function drawRuler(){
+  const c = document.getElementById('ruler-canvas');
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  c.width = 816; c.height = 22;
+  ctx.fillStyle = '#f0f0f0';
+  ctx.fillRect(0,0,816,22);
+  // margin areas
+  ctx.fillStyle = '#d8d8d8';
+  ctx.fillRect(0,0,96,22);
+  ctx.fillRect(720,0,96,22);
+  ctx.strokeStyle = '#aaa';
+  ctx.lineWidth = 0.5;
+  // margin lines
+  ctx.beginPath(); ctx.moveTo(96,0); ctx.lineTo(96,22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(720,0); ctx.lineTo(720,22); ctx.stroke();
+  // tick marks
+  ctx.fillStyle = '#666';
+  ctx.font = '9px Segoe UI';
+  ctx.textAlign = 'center';
+  for(let i=0; i<=624; i+=8){
+    const x = 96 + i;
+    const inch = i/96;
+    if(i % 96 === 0 && i > 0){
+      ctx.fillRect(x,8,1,14);
+      ctx.fillText(Math.round(inch), x, 8);
+    } else if(i % 48 === 0){
+      ctx.fillRect(x,12,1,10);
+    } else if(i % 24 === 0){
+      ctx.fillRect(x,14,1,8);
+    } else if(i % 12 === 0){
+      ctx.fillRect(x,16,1,6);
+    }
+  }
+})();
+
+// Ribbon tab switching
+function switchTab(btn, tabId){
+  document.querySelectorAll('.ribbon-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const tabs = ['tab-home','tab-insert','tab-layout','tab-review','tab-view'];
+  tabs.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.style.display = id===tabId ? 'flex' : 'none';
+  });
+  // Also update the main ribbon
+  if(tabId==='tab-home'){
+    document.getElementById('ribbon').style.display='flex';
+  } else {
+    document.getElementById('ribbon').style.display='none';
+  }
+}
+
+// On load, make sure only home ribbon visible
+window.addEventListener('DOMContentLoaded',()=>{
+  ['tab-insert','tab-layout','tab-review','tab-view'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.display='none';
+  });
+  document.getElementById('editor').focus();
+});
+
+// Exec commands
+function fmt(cmd){ document.execCommand(cmd, false, null); updateStatus(); }
+
+function align(dir){
+  ['left','center','right','justify'].forEach(d=>{
+    const b = document.getElementById('btn-align'+d.charAt(0));
+    if(b) b.style.background = d===dir ? 'var(--btn-active)' : '';
+  });
+  const map = {left:'justifyLeft',center:'justifyCenter',right:'justifyRight',justify:'justifyFull'};
+  document.execCommand(map[dir], false, null);
+}
+
+function applyFont(){
+  const f = document.getElementById('fontFamily').value;
+  document.execCommand('fontName', false, f);
+}
+
+function applyFontSize(){
+  const s = document.getElementById('fontSize').value;
+  const editor = document.getElementById('editor');
+  const sel = window.getSelection();
+  if(!sel || sel.rangeCount===0) return;
+  document.execCommand('fontSize', false, '7');
+  editor.querySelectorAll('[size="7"]').forEach(el=>{
+    el.removeAttribute('size');
+    el.style.fontSize = s+'pt';
+  });
+}
+
+function changeFontSize(delta){
+  const sel = document.getElementById('fontSize');
+  const cur = parseInt(sel.value) || 12;
+  const nv = Math.min(144, Math.max(6, cur+delta));
+  sel.value = nv;
+  applyFontSize();
+}
+
+function applyStyle(tag){
+  document.execCommand('formatBlock', false, tag);
+}
+
+function pickColor(mode){
+  colorMode = mode;
+  document.getElementById('color-input').click();
+}
+
+function applyColor(){
+  const c = document.getElementById('color-input').value;
+  if(colorMode==='fore'){
+    currentForeColor = c;
+    document.getElementById('fore-bar').style.background = c;
+    document.execCommand('foreColor', false, c);
+  } else {
+    currentBackColor = c;
+    document.execCommand('hiliteColor', false, c);
+  }
+}
+
+// Status bar updates
+function updateStatus(){
+  const editor = document.getElementById('editor');
+  const text = editor.innerText || '';
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const chars = text.length;
+  document.getElementById('word-count').textContent = words + ' word' + (words!==1?'s':'');
+  document.getElementById('char-count').textContent = chars + ' char' + (chars!==1?'s':'');
+
+  // Selection info
+  const sel = window.getSelection();
+  if(sel && sel.toString().length > 0){
+    const sw = sel.toString().trim().split(/\s+/).length;
+    document.getElementById('sel-info').textContent = sw + ' sel.';
+  } else {
+    document.getElementById('sel-info').textContent = '';
+  }
+  updateDocTitle();
+}
+
+function onInput(){
+  updateStatus();
+}
+
+// Document title
+function updateDocTitle(){
+  const editor = document.getElementById('editor');
+  const firstLine = (editor.innerText||'').split('\n')[0].trim();
+  const title = firstLine ? firstLine.substring(0,30)+(firstLine.length>30?'...':'') : 'Document1';
+  document.getElementById('doc-title').textContent = title;
+}
+
+// Zoom
+function setZoom(z){
+  zoomLevel = Math.min(200, Math.max(50, z));
+  document.getElementById('zoom-slider').value = zoomLevel;
+  document.getElementById('zoom-label').textContent = zoomLevel + '%';
+  document.querySelectorAll('.page').forEach(p=>{
+    p.style.transform = 'scale('+zoomLevel/100+')';
+    p.style.transformOrigin = 'top center';
+    p.style.marginBottom = (zoomLevel/100 - 1) * 1056 + 'px';
+  });
+}
+
+// Find & Replace
+function toggleFind(){
+  const p = document.getElementById('find-panel');
+  p.style.display = p.style.display==='none'||!p.style.display ? 'block' : 'none';
+  if(p.style.display==='block') document.getElementById('find-input').focus();
+}
+
+function doFind(){
+  const query = document.getElementById('find-input').value;
+  if(!query) return;
+  const editor = document.getElementById('editor');
+  const text = editor.innerHTML;
+  // Simple highlight
+  window.find(query);
+}
+
+function doReplace(){
+  const find = document.getElementById('find-input').value;
+  const replace = document.getElementById('replace-input').value;
+  if(!find) return;
+  const editor = document.getElementById('editor');
+  const html = editor.innerHTML;
+  const idx = html.indexOf(find);
+  if(idx>=0){
+    editor.innerHTML = html.substring(0,idx)+replace+html.substring(idx+find.length);
+  }
+  updateStatus();
+}
+
+function doReplaceAll(){
+  const find = document.getElementById('find-input').value;
+  const replace = document.getElementById('replace-input').value;
+  if(!find) return;
+  const editor = document.getElementById('editor');
+  const regex = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  editor.innerHTML = editor.innerHTML.replace(regex, replace);
+  updateStatus();
+  alert('Replacement complete.');
+}
+
+// Table insertion
+function insertTable(){
+  const editor = document.getElementById('editor');
+  editor.focus();
+  // Show table picker
+  const picker = document.getElementById('table-picker');
+  const grid = document.getElementById('picker-grid');
+  grid.innerHTML = '';
+  for(let r=0;r<8;r++){
+    for(let c=0;c<10;c++){
+      const cell = document.createElement('div');
+      cell.className = 'picker-cell';
+      cell.dataset.row = r+1;
+      cell.dataset.col = c+1;
+      cell.addEventListener('mouseover', e=>{
+        const tr = parseInt(e.target.dataset.row);
+        const tc = parseInt(e.target.dataset.col);
+        grid.querySelectorAll('.picker-cell').forEach(cl=>{
+          const cr = parseInt(cl.dataset.row);
+          const cc = parseInt(cl.dataset.col);
+          cl.classList.toggle('hover', cr<=tr && cc<=tc);
+        });
+        document.getElementById('picker-label').textContent = tr+'×'+tc+' table';
+      });
+      cell.addEventListener('click', e=>{
+        const tr = parseInt(e.target.dataset.row);
+        const tc = parseInt(e.target.dataset.col);
+        doInsertTable(tr, tc);
+        picker.style.display='none';
+      });
+      grid.appendChild(cell);
+    }
+  }
+  picker.style.display = 'block';
+  picker.style.top = '80px';
+  picker.style.left = '220px';
+}
+
+function doInsertTable(rows, cols){
+  let html = '<table>';
+  for(let r=0;r<rows;r++){
+    html += '<tr>';
+    for(let c=0;c<cols;c++){
+      html += '<td><br></td>';
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  document.execCommand('insertHTML', false, html);
+}
+
+// Hide table picker on outside click
+document.addEventListener('click', e=>{
+  const picker = document.getElementById('table-picker');
+  if(!e.target.closest('#table-picker') && !e.target.closest('.r-btn')) {
+    picker.style.display='none';
+  }
+});
+
+// Image Modal
+function showImgModal(){
+  document.getElementById('img-modal').style.display='block';
+  document.getElementById('img-url').focus();
+}
+function closeImgModal(){
+  document.getElementById('img-modal').style.display='none';
+}
+function doInsertImg(){
+  const url = document.getElementById('img-url').value;
+  const alt = document.getElementById('img-alt').value || 'Image';
+  if(!url){alert('Please enter an image URL.');return;}
+  document.execCommand('insertHTML',false,`<img src="${url}" alt="${alt}" style="max-width:100%;height:auto;">`);
+  closeImgModal();
+}
+
+// Link
+function insertLink(){
+  const url = prompt('Enter URL:','https://');
+  if(url) document.execCommand('createLink', false, url);
+}
+
+// Special chars
+function insertSpecial(ch){
+  document.execCommand('insertText', false, ch);
+}
+
+// HR
+function insertHR(){
+  document.execCommand('insertHorizontalRule', false, null);
+}
+
+// Page Break
+function insertPageBreak(){
+  document.execCommand('insertHTML', false, '<hr style="page-break-after:always;border:none;margin:0">');
+}
+
+// Date
+function insertDate(){
+  const d = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  document.execCommand('insertText', false, d);
+}
+
+// Add Page
+function addPage(){
+  const area = document.getElementById('doc-area');
+  const id = 'page'+(document.querySelectorAll('.page').length+1);
+  const p = document.createElement('div');
+  p.className = 'page';
+  p.id = id;
+  const c = document.createElement('div');
+  c.className = 'page-content';
+  c.contentEditable = 'true';
+  c.spellcheck = true;
+  c.innerHTML = '<p><br></p>';
+  c.addEventListener('keyup', updateStatus);
+  c.addEventListener('mouseup', updateStatus);
+  c.addEventListener('input', onInput);
+  p.appendChild(c);
+  area.appendChild(p);
+  document.getElementById('page-num').textContent = 'Page 1 of '+document.querySelectorAll('.page').length;
+}
+
+// ── Toast helper ──
+function showToast(msg, duration=2500){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{
+    t.style.opacity='0';
+    setTimeout(()=>t.style.display='none',300);
+  }, duration);
+}
+
+// ── New Document ──
+function newDoc(){
+  if(document.getElementById('editor').innerText.trim()){
+    if(!confirm('Start a new document? Unsaved changes will be lost.')) return;
+  }
+  document.getElementById('editor').innerHTML='<p><br></p>';
+  document.getElementById('doc-title').textContent='Document1';
+  currentFileName = 'Document1';
+  updateStatus();
+  showToast('New document created');
+}
+
+// ── Open File ──
+function openFile(){
+  document.getElementById('file-input').value='';
+  document.getElementById('file-input').click();
+}
+
+function handleFileOpen(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  const ext = file.name.split('.').pop().toLowerCase();
+  currentFileName = file.name.replace(/\.[^.]+$/,'');
+  document.getElementById('doc-title').textContent = currentFileName;
+
+  reader.onload = function(ev){
+    const content = ev.target.result;
+    const editor = document.getElementById('editor');
+
+    if(ext==='html'||ext==='htm'){
+      // Extract body content from HTML file
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(content,'text/html');
+      const body = doc.body;
+      // Remove script tags for safety
+      body.querySelectorAll('script').forEach(s=>s.remove());
+      editor.innerHTML = body.innerHTML || '<p><br></p>';
+    } else if(ext==='md'||ext==='markdown'){
+      editor.innerHTML = markdownToHtml(content);
+    } else {
+      // Plain text — preserve line breaks
+      const lines = content.split('\n');
+      editor.innerHTML = lines.map(l=>`<p>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') || '<br>'}</p>`).join('');
+    }
+    updateStatus();
+    showToast(`Opened: ${file.name}`);
+  };
+  reader.readAsText(file);
+}
+
+// ── Markdown → HTML (basic) ──
+function markdownToHtml(md){
+  let html = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^#### (.+)$/gm,'<h4>$1</h4>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/^\> (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm,'<li>$1</li>')
+    .replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2">$1</a>')
+    .replace(/^---+$/gm,'<hr>')
+    .replace(/\n\n/g,'</p><p>');
+  // Wrap loose li in ul
+  html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  return '<p>' + html + '</p>';
+}
+
+// ── Save (quick save as HTML) ──
+function saveDoc(){
+  const name = currentFileName || document.getElementById('doc-title').textContent || 'Document';
+  doDownload(name + '.html', buildHtmlBlob(), 'text/html');
+  showToast('Saved as ' + name + '.html');
+}
+
+// ── Save As modal ──
+function showSaveAs(){
+  const name = currentFileName || document.getElementById('doc-title').textContent || 'Document';
+  document.getElementById('saveas-name').value = name;
+  const modal = document.getElementById('saveas-modal');
+  modal.style.display = 'flex';
+}
+function closeSaveAs(){
+  document.getElementById('saveas-modal').style.display='none';
+}
+function doSaveAs(){
+  const name = document.getElementById('saveas-name').value.trim() || 'Document';
+  const fmt = document.querySelector('input[name="savefmt"]:checked').value;
+  currentFileName = name;
+  document.getElementById('doc-title').textContent = name;
+
+  if(fmt==='html'){
+    doDownload(name+'.html', buildHtmlBlob(), 'text/html');
+  } else if(fmt==='txt'){
+    const text = document.getElementById('editor').innerText;
+    doDownload(name+'.txt', new Blob([text],{type:'text/plain'}), 'text/plain');
+  } else if(fmt==='md'){
+    const mdContent = htmlToMarkdown(document.getElementById('editor').innerHTML);
+    doDownload(name+'.md', new Blob([mdContent],{type:'text/markdown'}), 'text/markdown');
+  } else if(fmt==='rtf'){
+    const rtf = buildRtf();
+    doDownload(name+'.rtf', new Blob([rtf],{type:'application/rtf'}), 'application/rtf');
+  }
+  closeSaveAs();
+  showToast('Saved as ' + name + '.' + fmt);
+}
+
+function doDownload(filename, blob, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+
+function buildHtmlBlob(){
+  const content = document.getElementById('editor').innerHTML;
+  const title = currentFileName || 'Document';
+  return new Blob([`<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>${title}</title>
+<style>
+  body{font-family:'Times New Roman',serif;margin:1in;font-size:12pt;line-height:1.6;color:#000}
+  h1{font-size:2em;margin:0.5em 0 0.3em}h2{font-size:1.5em;margin:0.5em 0 0.3em}
+  h3{font-size:1.2em;margin:0.4em 0 0.2em}
+  table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #aaa;padding:4px 8px}
+  blockquote{border-left:3px solid #2b579a;padding-left:12px;color:#555;font-style:italic;margin-left:0}
+  pre{background:#f4f4f4;padding:8px;border-radius:3px;font-family:monospace}
+  img{max-width:100%;height:auto}
+</style></head><body>${content}</body></html>`],{type:'text/html'});
+}
+
+// ── HTML → Markdown (basic) ──
+function htmlToMarkdown(html){
+  return html
+    .replace(/<h1[^>]*>(.*?)<\/h1>/gi,'# $1\n\n')
+    .replace(/<h2[^>]*>(.*?)<\/h2>/gi,'## $1\n\n')
+    .replace(/<h3[^>]*>(.*?)<\/h3>/gi,'### $1\n\n')
+    .replace(/<strong[^>]*>(.*?)<\/strong>/gi,'**$1**')
+    .replace(/<b[^>]*>(.*?)<\/b>/gi,'**$1**')
+    .replace(/<em[^>]*>(.*?)<\/em>/gi,'*$1*')
+    .replace(/<i[^>]*>(.*?)<\/i>/gi,'*$1*')
+    .replace(/<a[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>/gi,'[$2]($1)')
+    .replace(/<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>/gi,'![$2]($1)')
+    .replace(/<li[^>]*>(.*?)<\/li>/gi,'- $1\n')
+    .replace(/<ul[^>]*>|<\/ul>/gi,'\n')
+    .replace(/<ol[^>]*>|<\/ol>/gi,'\n')
+    .replace(/<blockquote[^>]*>(.*?)<\/blockquote>/gi,'> $1\n')
+    .replace(/<hr[^>]*>/gi,'---\n')
+    .replace(/<br\s*\/?>/gi,'\n')
+    .replace(/<p[^>]*>(.*?)<\/p>/gi,'$1\n\n')
+    .replace(/<[^>]+>/g,'')
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ')
+    .replace(/\n{3,}/g,'\n\n')
+    .trim();
+}
+
+// ── RTF export (basic) ──
+function buildRtf(){
+  const text = document.getElementById('editor').innerText.replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}');
+  const lines = text.split('\n');
+  const rtfLines = lines.map(l=>`\\pard\\sa200\\sl276\\slmult1 ${l}\\par`).join('\n');
+  return `{\\rtf1\\ansi\\deff0\n{\\fonttbl{\\f0\\froman\\fcharset0 Times New Roman;}}\n{\\colortbl ;\\red0\\green0\\blue0;}\n\\f0\\fs24\\cf1\n${rtfLines}\n}`;
+}
+
+let currentFileName = 'Document1';
+
+// Margins
+function setMargin(type){
+  const map = {normal:'96px',narrow:'48px',wide:'144px'};
+  const v = map[type]||'96px';
+  document.querySelectorAll('.page-content').forEach(p=>{
+    p.style.padding = v;
+  });
+}
+
+// Orientation
+function setOrientation(o){
+  document.querySelectorAll('.page').forEach(p=>{
+    if(o==='landscape'){
+      p.style.width='1056px';
+      p.style.minHeight='816px';
+    } else {
+      p.style.width='816px';
+      p.style.minHeight='1056px';
+    }
+  });
+}
+
+// Columns
+function setColumns(n){
+  document.querySelectorAll('.page-content').forEach(p=>{
+    p.style.columnCount = n>1 ? n : '';
+    p.style.columnGap = n>1 ? '32px' : '';
+  });
+}
+
+// Word count popup
+function countWords(){
+  const editor = document.getElementById('editor');
+  const text = editor.innerText || '';
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const chars = text.length;
+  const lines = text.split('\n').length;
+  alert(`Word Count\n\nWords: ${words}\nCharacters (with spaces): ${chars}\nCharacters (no spaces): ${text.replace(/\s/g,'').length}\nLines: ${lines}\nParagraphs: ${text.split(/\n\n+/).filter(p=>p.trim()).length}`);
+}
+
+// Spell check hint
+function checkSpelling(){
+  const editor = document.getElementById('editor');
+  editor.spellcheck = true;
+  alert('Spell checking is handled by your browser. Red underlines indicate potential spelling errors.');
+}
+
+// Dark mode
+function toggleDarkMode(){
+  darkMode = !darkMode;
+  document.body.style.background = darkMode ? '#1a1a2e' : '';
+  document.querySelectorAll('.page').forEach(p=>{
+    p.style.background = darkMode ? '#1e1e2e' : '';
+    p.style.color = darkMode ? '#e0e0e0' : '';
+  });
+  document.querySelectorAll('.page-content').forEach(p=>{
+    p.style.background = darkMode ? '#1e1e2e' : '';
+    p.style.color = darkMode ? '#e0e0e0' : '';
+  });
+  document.getElementById('btn-darkmode').style.background = darkMode ? 'var(--btn-active)' : '';
+}
+
+// Para marks
+function toggleParamarks(){
+  paramarks = !paramarks;
+  document.getElementById('btn-para').style.background = paramarks ? 'var(--btn-active)' : '';
+  document.querySelectorAll('.page-content').forEach(p=>{
+    p.style.whiteSpace = paramarks ? 'pre-wrap' : '';
+  });
+}
+
+// Format painter (simple simulation)
+function formatPainter(){
+  alert('Click and drag over text after using Format Painter to copy formatting. (Full implementation via Selection API)');
+}
+
+// Line spacing
+function showLineSpacing(){
+  const sp = prompt('Line spacing (e.g. 1, 1.5, 2):','1.6');
+  if(sp && !isNaN(sp)){
+    document.querySelectorAll('.page-content').forEach(p=>p.style.lineHeight = sp);
+  }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if(e.ctrlKey||e.metaKey){
+    if(e.key==='n'){e.preventDefault();newDoc();}
+    else if(e.key==='o'){e.preventDefault();openFile();}
+    else if(e.key==='s' && e.shiftKey){e.preventDefault();showSaveAs();}
+    else if(e.key==='s'){e.preventDefault();saveDoc();}
+    else if(e.key==='h'){e.preventDefault();toggleFind();}
+    else if(e.key==='p'){e.preventDefault();window.print();}
+    else if(e.key==='z' && e.shiftKey){document.execCommand('redo');}
+    else if(e.key==='l'){e.preventDefault();align('left');}
+    else if(e.key==='e'){e.preventDefault();align('center');}
+    else if(e.key==='r'){e.preventDefault();align('right');}
+    else if(e.key==='j'){e.preventDefault();align('justify');}
+  }
+});
+
+// Auto-update status
+setInterval(updateStatus, 1000);
+updateStatus();
+</script>
+</body>
+</html>
