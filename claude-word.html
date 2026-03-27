@@ -153,6 +153,41 @@ mark{background:yellow;color:inherit}
 
 /* Scrollbar for selects */
 select option{font-family:'Segoe UI',system-ui,sans-serif}
+
+/* ── Clippy Assistant ── */
+#clippy-container{position:fixed;bottom:40px;right:30px;z-index:500;display:none;cursor:grab;user-select:none}
+#clippy-container.visible{display:flex;flex-direction:column;align-items:center}
+#clippy-container.dragging{cursor:grabbing}
+#clippy-speech{background:#fffde7;border:2px solid #c0a000;border-radius:12px;padding:10px 14px;font-size:12px;color:#333;max-width:220px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,0.15);position:relative;line-height:1.4;animation:clippy-fadein 0.3s ease}
+#clippy-speech::after{content:'';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid #fffde7}
+#clippy-speech::before{content:'';position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid #c0a000}
+#clippy-speech .clippy-close{position:absolute;top:2px;right:6px;cursor:pointer;font-size:14px;color:#999;background:none;border:none;line-height:1}
+#clippy-speech .clippy-close:hover{color:#666}
+@keyframes clippy-fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes clippy-idle{0%,100%{transform:rotate(0deg)}25%{transform:rotate(2deg)}75%{transform:rotate(-2deg)}}
+@keyframes clippy-blink{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(0.1)}}
+#clippy-body{width:80px;height:110px;position:relative;animation:clippy-idle 3s ease-in-out infinite}
+#clippy-body svg{width:80px;height:110px}
+
+/* ── Spell Check Dialog ── */
+#spell-dialog{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #ccc;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.25);width:460px;z-index:300;display:none;overflow:hidden}
+#spell-dialog .spell-header{background:#2b579a;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+#spell-dialog .spell-header button{background:none;border:none;color:#fff;cursor:pointer;font-size:18px;line-height:1}
+#spell-dialog .spell-body{padding:16px}
+#spell-dialog .spell-context{background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 12px;font-size:13px;min-height:48px;margin-bottom:12px;line-height:1.5;font-family:'Times New Roman',serif}
+#spell-dialog .spell-context .spell-error{background:#fdd;color:#c00;text-decoration:underline wavy #c00;padding:1px 2px;border-radius:2px;font-weight:600}
+#spell-dialog label{font-size:11px;color:#666;display:block;margin-bottom:4px}
+#spell-dialog .spell-suggestion-input{width:100%;height:28px;border:1px solid #ccc;border-radius:3px;padding:0 8px;font-size:12px;margin-bottom:8px}
+#spell-dialog .spell-suggestion-input:focus{outline:1px solid #2b579a;border-color:#2b579a}
+#spell-dialog .spell-suggestions{border:1px solid #e0e0e0;border-radius:3px;max-height:100px;overflow-y:auto;margin-bottom:12px}
+#spell-dialog .spell-suggestions div{padding:5px 10px;font-size:12px;cursor:pointer}
+#spell-dialog .spell-suggestions div:hover,#spell-dialog .spell-suggestions div.selected{background:#e8f0fb;color:#2b579a}
+#spell-dialog .spell-actions{display:flex;gap:6px;flex-wrap:wrap}
+#spell-dialog .spell-actions button{height:30px;padding:0 14px;border:1px solid #ccc;border-radius:3px;background:#f3f3f3;font-size:12px;cursor:pointer;white-space:nowrap}
+#spell-dialog .spell-actions button:hover{background:#e5e5e5}
+#spell-dialog .spell-actions button.primary{background:#2b579a;color:#fff;border-color:#2b579a}
+#spell-dialog .spell-actions button.primary:hover{background:#1e4480}
+#spell-dialog .spell-status{font-size:11px;color:#888;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -535,6 +570,15 @@ select option{font-family:'Segoe UI',system-ui,sans-serif}
     </div>
     <div class="group-label">Views</div>
   </div>
+  <div class="ribbon-group">
+    <div class="group-btns">
+      <button class="r-btn" onclick="toggleClippy()" id="btn-clippy" title="Toggle Clippy Assistant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C9.8 2 8 3.8 8 6v2c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2V6c0-2.2-1.8-4-4-4z"/><circle cx="10.5" cy="6" r="1" fill="currentColor"/><circle cx="13.5" cy="6" r="1" fill="currentColor"/><path d="M9 10v8c0 2.2 1.8 4 4 4h0"/><path d="M15 10v4c0 2.2-1.8 4-4 4h0"/></svg>
+        <span>Clippy</span>
+      </button>
+    </div>
+    <div class="group-label">Assistant</div>
+  </div>
 </div>
 
 <!-- Document Area -->
@@ -639,6 +683,57 @@ select option{font-family:'Segoe UI',system-ui,sans-serif}
 <div id="table-picker">
   <div class="picker-grid" id="picker-grid"></div>
   <div class="picker-label" id="picker-label">Insert Table</div>
+</div>
+
+<!-- Clippy Assistant -->
+<div id="clippy-container">
+  <div id="clippy-speech" style="display:none">
+    <button class="clippy-close" onclick="hideClippySpeech()">&times;</button>
+    <span id="clippy-text"></span>
+  </div>
+  <div id="clippy-body">
+    <svg viewBox="0 0 80 110" xmlns="http://www.w3.org/2000/svg">
+      <!-- Paperclip body -->
+      <path d="M28 95 C28 95 20 90 20 70 L20 30 C20 18 28 10 40 10 C52 10 60 18 60 30 L60 65 C60 73 54 80 45 80 C36 80 32 73 32 65 L32 35 C32 29 36 25 40 25 C44 25 48 29 48 35 L48 60"
+        fill="none" stroke="#8B8B8B" stroke-width="5" stroke-linecap="round"/>
+      <!-- Clippy eyes -->
+      <g id="clippy-eyes">
+        <ellipse cx="35" cy="42" rx="5" ry="6" fill="white" stroke="#555" stroke-width="1.5"/>
+        <ellipse cx="50" cy="42" rx="5" ry="6" fill="white" stroke="#555" stroke-width="1.5"/>
+        <circle cx="36" cy="43" r="2.5" fill="#333" id="clippy-pupil-l"/>
+        <circle cx="51" cy="43" r="2.5" fill="#333" id="clippy-pupil-r"/>
+        <!-- Eyebrows -->
+        <path d="M30 35 Q35 32 40 35" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M45 35 Q50 32 55 35" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+      <!-- Mouth -->
+      <path d="M37 52 Q42.5 57 48 52" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" id="clippy-mouth"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Spell Check Dialog -->
+<div id="spell-dialog">
+  <div class="spell-header">
+    <span>Spelling</span>
+    <button onclick="closeSpellCheck()">&times;</button>
+  </div>
+  <div class="spell-body">
+    <label>Context:</label>
+    <div class="spell-context" id="spell-context">No errors found.</div>
+    <label>Change to:</label>
+    <input type="text" class="spell-suggestion-input" id="spell-change-to" placeholder="Type correction...">
+    <label>Suggestions:</label>
+    <div class="spell-suggestions" id="spell-suggestions"></div>
+    <div class="spell-actions">
+      <button onclick="spellIgnoreOnce()">Ignore Once</button>
+      <button onclick="spellIgnoreAll()">Ignore All</button>
+      <button onclick="spellAddDict()">Add to Dictionary</button>
+      <button onclick="spellChange()" class="primary">Change</button>
+      <button onclick="spellChangeAll()">Change All</button>
+    </div>
+    <div class="spell-status" id="spell-status"></div>
+  </div>
 </div>
 
 <script>
@@ -1201,12 +1296,8 @@ function countWords(){
   alert(`Word Count\n\nWords: ${words}\nCharacters (with spaces): ${chars}\nCharacters (no spaces): ${text.replace(/\s/g,'').length}\nLines: ${lines}\nParagraphs: ${text.split(/\n\n+/).filter(p=>p.trim()).length}`);
 }
 
-// Spell check hint
-function checkSpelling(){
-  const editor = document.getElementById('editor');
-  editor.spellcheck = true;
-  alert('Spell checking is handled by your browser. Red underlines indicate potential spelling errors.');
-}
+// Spell check — opens proper dialog
+function checkSpelling(){ openSpellCheck(); }
 
 // Dark mode
 function toggleDarkMode(){
@@ -1265,6 +1356,399 @@ document.addEventListener('keydown', e=>{
 // Auto-update status
 setInterval(updateStatus, 1000);
 updateStatus();
+
+// ════════════════════════════════════════════════
+// ── Clippy Assistant ──
+// ════════════════════════════════════════════════
+let clippyVisible = false;
+let clippyDragging = false;
+let clippyDragOffset = {x:0,y:0};
+let clippySpeechTimer = null;
+let clippyTipIndex = 0;
+
+const clippyTips = [
+  "It looks like you're writing a document! Need help with formatting?",
+  "Tip: Use Ctrl+B for bold, Ctrl+I for italic, and Ctrl+U for underline.",
+  "Did you know? You can save in 4 formats: HTML, Text, Markdown, and RTF!",
+  "Try the Review tab for spell checking and word count.",
+  "You can insert tables, images, and links from the Insert tab.",
+  "Tip: Ctrl+S saves quickly. Ctrl+Shift+S opens Save As.",
+  "Need to find something? Ctrl+H opens Find & Replace.",
+  "You can change margins, orientation, and columns in the Layout tab.",
+  "Dark mode is available in the View tab. Easy on the eyes!",
+  "Pro tip: The status bar shows your word count, character count, and zoom level.",
+  "You can add multiple pages using the Add Page button in the View tab.",
+  "Try different heading styles from the Styles section in the Home tab.",
+  "Insert special characters like ©, ™, and → from the Insert tab.",
+  "Zoom in and out using the slider in the status bar, or the View tab.",
+  "Click me and drag to move me around!"
+];
+
+function toggleClippy(){
+  clippyVisible = !clippyVisible;
+  const container = document.getElementById('clippy-container');
+  const btn = document.getElementById('btn-clippy');
+  if(clippyVisible){
+    container.classList.add('visible');
+    btn.style.background = 'var(--btn-active)';
+    showClippySpeech("Hi! I'm Clippy, your document assistant. Click me for tips!");
+    startClippyEyes();
+  } else {
+    container.classList.remove('visible');
+    btn.style.background = '';
+    hideClippySpeech();
+  }
+}
+
+function showClippySpeech(text, duration){
+  const speech = document.getElementById('clippy-speech');
+  const textEl = document.getElementById('clippy-text');
+  textEl.textContent = text;
+  speech.style.display = 'block';
+  clearTimeout(clippySpeechTimer);
+  if(duration){
+    clippySpeechTimer = setTimeout(()=>{ speech.style.display='none'; }, duration);
+  }
+}
+
+function hideClippySpeech(){
+  document.getElementById('clippy-speech').style.display = 'none';
+  clearTimeout(clippySpeechTimer);
+}
+
+// Click Clippy body for next tip
+document.getElementById('clippy-body').addEventListener('click', ()=>{
+  clippyTipIndex = (clippyTipIndex + 1) % clippyTips.length;
+  showClippySpeech(clippyTips[clippyTipIndex]);
+});
+
+// Clippy eye tracking — follow mouse
+function startClippyEyes(){
+  document.addEventListener('mousemove', moveClippyEyes);
+}
+function moveClippyEyes(e){
+  if(!clippyVisible) return;
+  const container = document.getElementById('clippy-container');
+  const rect = container.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + 42;
+  const dx = (e.clientX - cx) / window.innerWidth;
+  const dy = (e.clientY - cy) / window.innerHeight;
+  const maxMove = 2;
+  const pl = document.getElementById('clippy-pupil-l');
+  const pr = document.getElementById('clippy-pupil-r');
+  if(pl && pr){
+    pl.setAttribute('cx', 36 + dx * maxMove);
+    pl.setAttribute('cy', 43 + dy * maxMove);
+    pr.setAttribute('cx', 51 + dx * maxMove);
+    pr.setAttribute('cy', 43 + dy * maxMove);
+  }
+}
+
+// Clippy dragging
+(function(){
+  const container = document.getElementById('clippy-container');
+  container.addEventListener('mousedown', e=>{
+    if(e.target.closest('#clippy-speech')) return;
+    clippyDragging = true;
+    container.classList.add('dragging');
+    const rect = container.getBoundingClientRect();
+    clippyDragOffset.x = e.clientX - rect.left;
+    clippyDragOffset.y = e.clientY - rect.top;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e=>{
+    if(!clippyDragging) return;
+    const container = document.getElementById('clippy-container');
+    container.style.left = (e.clientX - clippyDragOffset.x) + 'px';
+    container.style.top = (e.clientY - clippyDragOffset.y) + 'px';
+    container.style.right = 'auto';
+    container.style.bottom = 'auto';
+  });
+  document.addEventListener('mouseup', ()=>{
+    clippyDragging = false;
+    document.getElementById('clippy-container').classList.remove('dragging');
+  });
+})();
+
+// Contextual Clippy reactions
+(function(){
+  let lastWordCount = 0;
+  const editor = document.getElementById('editor');
+  editor.addEventListener('input', ()=>{
+    if(!clippyVisible) return;
+    const text = editor.innerText || '';
+    const wc = text.trim() ? text.trim().split(/\s+/).length : 0;
+    if(wc >= 100 && lastWordCount < 100){
+      showClippySpeech("You've hit 100 words! You're on a roll! 📝", 4000);
+    } else if(wc >= 500 && lastWordCount < 500){
+      showClippySpeech("500 words! That's a solid page. Keep going! 🎉", 4000);
+    } else if(wc >= 1000 && lastWordCount < 1000){
+      showClippySpeech("1,000 words! You're writing a masterpiece! ✨", 4000);
+    }
+    lastWordCount = wc;
+  });
+})();
+
+// Blink animation interval
+setInterval(()=>{
+  if(!clippyVisible) return;
+  const eyes = document.getElementById('clippy-eyes');
+  if(eyes){
+    eyes.style.animation = 'clippy-blink 0.3s ease';
+    setTimeout(()=>{ eyes.style.animation = ''; }, 300);
+  }
+}, 4000);
+
+// ════════════════════════════════════════════════
+// ── Spell Check Dialog ──
+// ════════════════════════════════════════════════
+let spellErrors = [];
+let spellCurrentIndex = -1;
+let spellIgnored = new Set();
+let spellUserDict = new Set();
+let spellOriginalHTML = '';
+
+// Common English dictionary (top ~3000 words + forms)
+const DICT_BASE = `a able about above accept across act actually add after again against age ago agree ahead air all allow almost alone along already also always am american among an and animal another answer any anyone anything appear apply area arm around arrive art as ask at attention away back bad bag ball bank bar base be beat beautiful because become bed before begin behind believe below beside best better between big bit black blood blue board body bone book born both bottom box boy brain break bring brother brown build burn bus business but buy by call came can car care carry case catch cause center certain chair chance change check child children choice choose church city claim class clear close cold college color come common community computer concern condition consider contain continue control cool could country couple course cover create cup current cut dark data daughter day dead deal dear death decide deep degree describe die difference different difficult dinner direction do doctor dog door down draw dream drive drop during each early east eat edge education effect eight either else employee end energy enjoy enough enter especially even evening event ever every everyone everything evidence example executive expect experience explain eye face fact fall family far fast father fear feel few field fight fill final finally find fine finger firm first fish five floor fly follow food foot for force foreign forget form former forward four free friend from front full fund game garden general generation get girl give glass go goal gold gone good government great green ground group grow growth guess gun guy had hair half hand hang happen happy hard hat have he head health hear heart heat heavy help her here herself high him himself his hit hold home hope hot hotel hour house how however huge human hundred husband idea if image imagine impact important in include increase indeed indicate industry information inside instead interest interesting international into investment involve issue it item its itself job join just keep key kid kill kind kitchen know knowledge land language large last late later laugh law lawyer lead learn least leave left leg less let letter level lie life light like likely line list listen little live long look lose loss lot love low machine magazine main maintain major majority manage manager many market may maybe me mean measure media medical meeting member memory mention message method middle might military million mind minute miss mission model modern moment money month more morning most mother mouth move movement much music must my myself name nation national natural nature near nearly necessary need network never new news next nice night no none nor north not note nothing now number occur of off offer office officer official often oh oil ok old on once one only onto open operation opportunity option or order organization other others our out outside over own page pain painting pair pan paper parent part particular particularly partner party pass past patient pattern pay peace people per perform performance perhaps period person personal phone physical pick picture piece place plan plant play player please point police policy political poor popular population position positive possible power practice prepare president pressure pretty prevent price private probably problem process produce product production professional professor program project property protect prove provide public pull purpose push put quality question quickly quite race raise range rate rather reach read ready real reality realize really reason receive recent recently recognize record red reduce reflect region relate relationship religious remain remember remove report represent require research resource respond response rest result return reveal right rise risk road rock role room rule run safe same save say scene school science season seat second section security see seek seem sell send senior sense series serious serve service set seven several shake share she shoot short should shoulder show side sign significant similar simple simply since sing single sister sit situation six size skill skin small smile so social society soldier some someone something sometimes son song soon sort source south southern speak special specific speech spend spring staff stage stand standard star start state station stay step still stock stop story strategy street strong structure student study stuff style subject success successful such suddenly suffer suggest summer support sure surface system table take talk task teach teacher team technology tell ten tend term test than thank that the their them then there these they thing think third this those though thought thousand threat three through throughout throw thus time to today together tonight too top total tough toward town trade traditional training travel treat treatment tree trial trip trouble true truth try turn tv two type under understand unit until up upon us use usually value various very victim view violence visit voice vote wait walk wall want war watch water way we weapon wear week weight well west western what whatever when where whether which while white who whole whom whose why wide wife will win window wish with within without woman wonder word work worker world worry would write writer wrong yard yeah year yes yet you young your yourself youth`;
+
+let DICTIONARY = null;
+function getDictionary(){
+  if(DICTIONARY) return DICTIONARY;
+  DICTIONARY = new Set();
+  DICT_BASE.split(/\s+/).forEach(w=>{
+    const lw = w.toLowerCase();
+    DICTIONARY.add(lw);
+    // Add common suffixes
+    if(lw.length > 2){
+      DICTIONARY.add(lw+'s');
+      DICTIONARY.add(lw+'ed');
+      DICTIONARY.add(lw+'ing');
+      DICTIONARY.add(lw+'er');
+      DICTIONARY.add(lw+'est');
+      DICTIONARY.add(lw+'ly');
+      DICTIONARY.add(lw+'ness');
+      DICTIONARY.add(lw+'ment');
+      DICTIONARY.add(lw+'tion');
+      DICTIONARY.add(lw+'able');
+    }
+  });
+  // Add common words the base might miss
+  const extras = 'i im id ill ive its isnt arent wasnt werent dont doesnt didnt wont cant couldnt shouldnt wouldnt havent hasnt hadnt the this that these those is am are was were be been being have has had do does did will would shall should may might can could must need dare ought to of in for on with at by from up about into over after just very so no not also than too here there then now how all each every both few more most other some such only same more back own well way long great new old big little good bad first last next one two three four five six seven eight nine ten re ve ll im ive isnt arent dont hes shes theyre were youre aint ok okay yes no yeah hey hello hi ok gonna wanna gotta lol oh ah um uh hmm wow really sure thing right well okay please thanks sorry excuse actually basically probably generally simply recently currently always never sometimes often usually already yet still even just only also actually maybe perhaps finally therefore however although though because since while until unless where when how what which who whom whose why'.split(' ');
+  extras.forEach(w=>DICTIONARY.add(w));
+  return DICTIONARY;
+}
+
+function isWordCorrect(word){
+  if(!word || word.length <= 1) return true;
+  if(/^\d+$/.test(word)) return true; // numbers
+  if(/^[A-Z][a-z]*$/.test(word)) return true; // capitalized (proper nouns)
+  if(/^[A-Z]+$/.test(word)) return true; // ALL CAPS (acronyms)
+  const lw = word.toLowerCase();
+  if(spellIgnored.has(lw)) return true;
+  if(spellUserDict.has(lw)) return true;
+  return getDictionary().has(lw);
+}
+
+function getSuggestions(word, max){
+  max = max || 5;
+  const lw = word.toLowerCase();
+  const dict = getDictionary();
+  const scored = [];
+  dict.forEach(dw=>{
+    if(Math.abs(dw.length - lw.length) > 2) return;
+    const d = editDistance(lw, dw);
+    if(d > 0 && d <= 2) scored.push({word:dw, dist:d});
+  });
+  scored.sort((a,b)=>a.dist - b.dist);
+  return scored.slice(0, max).map(s=>s.word);
+}
+
+function editDistance(a, b){
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1},()=>Array(n+1).fill(0));
+  for(let i=0;i<=m;i++) dp[i][0]=i;
+  for(let j=0;j<=n;j++) dp[0][j]=j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      dp[i][j] = a[i-1]===b[j-1] ? dp[i-1][j-1] : 1+Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function openSpellCheck(){
+  const editor = document.getElementById('editor');
+  const text = editor.innerText || '';
+  // Extract words with positions
+  spellErrors = [];
+  spellCurrentIndex = -1;
+  const words = text.match(/[a-zA-Z']+/g) || [];
+  const seen = new Set();
+  // Find all unique misspelled words and their positions
+  const allWords = [];
+  let pos = 0;
+  const raw = text;
+  const regex = /[a-zA-Z']+/g;
+  let match;
+  while((match = regex.exec(raw)) !== null){
+    const w = match[0].replace(/^'+|'+$/g,'');
+    if(w && !isWordCorrect(w)){
+      allWords.push({word: w, index: match.index, length: match[0].length});
+    }
+  }
+  spellErrors = allWords;
+
+  if(spellErrors.length === 0){
+    alert('No spelling errors found! ✓');
+    if(clippyVisible) showClippySpeech("Your spelling looks great! No errors found.", 3000);
+    return;
+  }
+
+  document.getElementById('spell-dialog').style.display = 'block';
+  spellCurrentIndex = -1;
+  spellNext();
+
+  if(clippyVisible){
+    showClippySpeech("I found " + spellErrors.length + " possible spelling error" + (spellErrors.length>1?'s':'') + ". Let's fix them!", 3000);
+  }
+}
+
+function closeSpellCheck(){
+  document.getElementById('spell-dialog').style.display = 'none';
+}
+
+function spellNext(){
+  spellCurrentIndex++;
+  if(spellCurrentIndex >= spellErrors.length){
+    document.getElementById('spell-context').textContent = 'Spell check complete!';
+    document.getElementById('spell-change-to').value = '';
+    document.getElementById('spell-suggestions').innerHTML = '';
+    document.getElementById('spell-status').textContent = 'All errors reviewed.';
+    if(clippyVisible) showClippySpeech("Spell check complete! Your document is looking sharp. 📄", 3000);
+    return;
+  }
+  const err = spellErrors[spellCurrentIndex];
+  // Re-check in case user already fixed or ignored
+  if(isWordCorrect(err.word)){
+    spellNext();
+    return;
+  }
+  // Build context
+  const editor = document.getElementById('editor');
+  const text = editor.innerText || '';
+  const start = Math.max(0, err.index - 30);
+  const end = Math.min(text.length, err.index + err.length + 30);
+  const before = text.substring(start, err.index);
+  const errWord = err.word;
+  const after = text.substring(err.index + err.length, end);
+
+  const ctx = document.getElementById('spell-context');
+  ctx.innerHTML = '';
+  ctx.appendChild(document.createTextNode((start > 0 ? '...' : '') + before));
+  const errSpan = document.createElement('span');
+  errSpan.className = 'spell-error';
+  errSpan.textContent = errWord;
+  ctx.appendChild(errSpan);
+  ctx.appendChild(document.createTextNode(after + (end < text.length ? '...' : '')));
+
+  // Suggestions
+  const suggestions = getSuggestions(errWord);
+  const sugBox = document.getElementById('spell-suggestions');
+  sugBox.innerHTML = '';
+  suggestions.forEach((s,i)=>{
+    const div = document.createElement('div');
+    div.textContent = s;
+    if(i===0) div.classList.add('selected');
+    div.addEventListener('click', ()=>{
+      sugBox.querySelectorAll('div').forEach(d=>d.classList.remove('selected'));
+      div.classList.add('selected');
+      document.getElementById('spell-change-to').value = s;
+    });
+    sugBox.appendChild(div);
+  });
+  document.getElementById('spell-change-to').value = suggestions[0] || errWord;
+  document.getElementById('spell-status').textContent =
+    'Error ' + (spellCurrentIndex+1) + ' of ' + spellErrors.length + ': "' + errWord + '"';
+}
+
+function spellIgnoreOnce(){
+  spellNext();
+}
+
+function spellIgnoreAll(){
+  if(spellCurrentIndex < spellErrors.length){
+    spellIgnored.add(spellErrors[spellCurrentIndex].word.toLowerCase());
+  }
+  spellNext();
+}
+
+function spellAddDict(){
+  if(spellCurrentIndex < spellErrors.length){
+    spellUserDict.add(spellErrors[spellCurrentIndex].word.toLowerCase());
+  }
+  spellNext();
+}
+
+function spellChange(){
+  if(spellCurrentIndex >= spellErrors.length) return;
+  const err = spellErrors[spellCurrentIndex];
+  const replacement = document.getElementById('spell-change-to').value;
+  if(!replacement) return;
+  const editor = document.getElementById('editor');
+  // Use TreeWalker to find and replace in text nodes
+  replaceWordInEditor(err.word, replacement, true);
+  // Re-scan remaining errors to update positions
+  refreshSpellErrors();
+  spellNext();
+}
+
+function spellChangeAll(){
+  if(spellCurrentIndex >= spellErrors.length) return;
+  const err = spellErrors[spellCurrentIndex];
+  const replacement = document.getElementById('spell-change-to').value;
+  if(!replacement) return;
+  replaceWordInEditor(err.word, replacement, false);
+  // Remove all instances of this word from error list
+  const lw = err.word.toLowerCase();
+  spellErrors = spellErrors.filter(e=>e.word.toLowerCase() !== lw);
+  spellCurrentIndex--;
+  refreshSpellErrors();
+  spellNext();
+}
+
+function replaceWordInEditor(word, replacement, onlyFirst){
+  const editor = document.getElementById('editor');
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null, false);
+  const regex = new RegExp('\\b' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b', onlyFirst ? '' : 'gi');
+  let node;
+  while(node = walker.nextNode()){
+    if(regex.test(node.textContent)){
+      node.textContent = node.textContent.replace(regex, replacement);
+      if(onlyFirst) return;
+      regex.lastIndex = 0;
+    }
+    regex.lastIndex = 0;
+  }
+}
+
+function refreshSpellErrors(){
+  const editor = document.getElementById('editor');
+  const text = editor.innerText || '';
+  const newErrors = [];
+  const regex = /[a-zA-Z']+/g;
+  let match;
+  while((match = regex.exec(text)) !== null){
+    const w = match[0].replace(/^'+|'+$/g,'');
+    if(w && !isWordCorrect(w)){
+      newErrors.push({word: w, index: match.index, length: match[0].length});
+    }
+  }
+  // Only keep errors from current index onward
+  spellErrors = newErrors;
+  if(spellCurrentIndex >= spellErrors.length) spellCurrentIndex = spellErrors.length - 1;
+}
+
 </script>
 </body>
 </html>
